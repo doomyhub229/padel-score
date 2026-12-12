@@ -20,7 +20,6 @@ Aplicație web pentru gestionarea meciurilor de padel.
 ## Rulare
 Deschide `index.html` în browser. Datele se salvează local, în browserul tău.
 
-## Publicare pe GitHub Pages
-1. Încarcă `index.html` și `README.md` într-un repository.
-2. Settings, apoi Pages, apoi Source: Deploy from a branch, branch `main`, folder `/ (root)`.
-3. După un minut, aplicația e online la `https://NUME.github.io/NUME-REPO/`.
+## Author
+
+- GitHub - [@doomyhub229](https://github.com/doomyhub229)
