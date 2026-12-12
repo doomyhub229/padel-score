@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="ro">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="version" content="1.0.0">
+  <title>Padel Score v1.0.0</title>
+  <meta name="claude:search"
+    content="Padel Score este o aplicație pentru scoruri de padel, cu patru pagini: Jucători (pagina principală, lista jucătorilor), Meci live (echipe și scoruri), Leaderboard (clasament) și Reguli (regulile jocului și cum se folosește aplicația). Pe pagina Jucători adaugi jucătorii; pe Meci live formezi echipe de 2 și notezi scorul meciurilor, care se termină la 24 de puncte; Leaderboard adună punctele fiecărui jucător. Arată ca o aplicație de mobil cu navigare jos, în culorile unui teren de padel.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap">
+  <style>
+    :root {
+      --bg: #F3F6FB;
+      --surface: #FFFFFF;
+      --ink: #0E1B3D;
+      --muted: #5E6B8C;
+      --line: #D5DCEA;
+      --court: #1B4FD8;
+      --ball: #D9F23B;
+      --on-ball: #0E1B3D;
+      box-sizing: border-box;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      color-scheme: light;
+    }
+
+    @media (prefers-color-scheme:dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0B1226;
+        --surface: #121C38;
+        --ink: #EEF2FF;
+        --muted: #93A0C4;
+        --line: #24325C;
+        --court: #5C86FF;
+        --ball: #D9F23B;
+        --on-ball: #0E1B3D;
+        color-scheme: dark;
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #0B1226;
+      --surface: #121C38;
+      --ink: #EEF2FF;
+      --muted: #93A0C4;
+      --line: #24325C;
+      --court: #5C86FF;
+      --ball: #D9F23B;
+      --on-ball: #0E1B3D;
+      color-scheme: dark;
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    html,
+    body {
+      height: 100%;
+      margin: 0
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      max-width: 560px;
+      margin: 0 auto
+    }
+
+    header {
+      padding: 20px 20px 8px
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -.02em
+    }
+
+    header p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 15px
+    }
+
+    main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 20px 24px
+    }
+
+    .page {
+      display: none;
+      height: 100%
+    }
+
+    .page.active {
+      display: block
+    }
+
+    .empty {
+      height: 100%;
+      min-height: 320px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 10px;
+      border: 2px dashed var(--line);
+      border-radius: 20px;
+      padding: 24px;
+    }
+
+    .empty svg {
+      width: 96px;
+      height: auto;
+      color: var(--court)
+    }
+
+    .empty h2 {
+      margin: 6px 0 0;
+      font-size: 20px;
+      font-weight: 600
+    }
+
+    .empty p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+      max-width: 30ch;
+      line-height: 1.45
+    }
+
+    nav {
+      display: flex;
+      gap: 8px;
+      padding: 10px 16px 12px;
+      background: var(--surface);
+      border-top: 1px solid var(--line)
+    }
+
+    nav a {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 8px 0;
+      border-radius: 14px;
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    nav a svg {
+      width: 24px;
+      height: 24px
+    }
+
+    nav a:focus-visible {
+      outline: 3px solid var(--court);
+      outline-offset: 2px
+    }
+
+    nav a.active {
+      background: var(--ball);
+      color: var(--on-ball)
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 16px
+    }
+
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 18px;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center
+    }
+
+    .card h2 span {
+      background: var(--ball);
+      color: var(--on-ball);
+      border-radius: 999px;
+      padding: 2px 12px;
+      font-size: 15px;
+      font-weight: 800
+    }
+
+    .addrow {
+      display: flex;
+      gap: 8px
+    }
+
+    .addrow input {
+      flex: 1;
+      min-width: 0
+    }
+
+    input {
+      font: inherit;
+      font-size: 16px;
+      color: var(--ink);
+      background: var(--bg);
+      border: 1.5px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px
+    }
+
+    input:focus-visible,
+    button:focus-visible {
+      outline: 3px solid var(--court);
+      outline-offset: 2px
+    }
+
+    button {
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      border: 0;
+      border-radius: 12px;
+      padding: 10px 16px;
+      background: var(--court);
+      color: #fff
+    }
+
+    button:disabled {
+      opacity: .4;
+      cursor: not-allowed
+    }
+
+    #plist {
+      list-style: none;
+      margin: 12px 0 0;
+      padding: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px
+    }
+
+    #plist li {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 4px 6px 4px 12px;
+      font-size: 15px
+    }
+
+    #plist li button {
+      background: transparent;
+      color: var(--muted);
+      padding: 0 8px;
+      font-size: 20px;
+      line-height: 1.2
+    }
+
+    .hint {
+      margin: 12px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.4
+    }
+
+    #gen {
+      width: 100%;
+      margin-top: 12px;
+      background: var(--ball);
+      color: var(--on-ball);
+      font-weight: 800
+    }
+
+    .match {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 14px 16px;
+      margin-bottom: 12px
+    }
+
+    .match h3 {
+      margin: 0 0 10px;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--muted)
+    }
+
+    .side {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      justify-content: space-between
+    }
+
+    .names {
+      font-size: 17px;
+      font-weight: 600;
+      line-height: 1.3
+    }
+
+    .side input {
+      width: 72px;
+      text-align: center;
+      font-size: 22px;
+      font-weight: 800;
+      padding: 8px
+    }
+
+    .vs {
+      margin: 8px 0;
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+      border-top: 1px dashed var(--line);
+      padding-top: 8px
+    }
+
+    .match.done {
+      border-color: var(--court)
+    }
+
+    .rnd {
+      margin: 4px 0 12px;
+      font-size: 20px;
+      font-weight: 800
+    }
+
+    .bench {
+      margin: -6px 0 14px;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.4
+    }
+
+    .bench b {
+      color: var(--ink);
+      font-weight: 600
+    }
+
+    .rules ol {
+      margin: 0;
+      padding-left: 24px;
+      line-height: 1.5;
+      font-size: 16px
+    }
+
+    .rules li {
+      margin-bottom: 10px;
+      padding-left: 4px
+    }
+
+    .rules li:last-child {
+      margin-bottom: 0
+    }
+
+    .rules li::marker {
+      font-weight: 800;
+      color: var(--court)
+    }
+
+    .match h3 b {
+      background: var(--ball);
+      color: var(--on-ball);
+      border-radius: 999px;
+      padding: 1px 10px;
+      font-size: 13px;
+      margin-left: 6px
+    }
+
+    .side input:disabled {
+      opacity: 1;
+      background: transparent;
+      border-color: transparent;
+      -webkit-text-fill-color: var(--ink)
+    }
+
+    .reset {
+      margin-top: 12px;
+      width: 100%;
+      background: transparent;
+      color: var(--muted);
+      border: 1.5px solid var(--line)
+    }
+
+    #lb {
+      list-style: none;
+      margin: 0 0 16px;
+      padding: 0
+    }
+
+    #lb li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 12px 14px;
+      margin-bottom: 8px
+    }
+
+    #lb .rk {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      background: var(--bg);
+      flex: none
+    }
+
+    #lb li:first-child {
+      background: var(--ball);
+      color: var(--on-ball);
+      border-color: var(--ball);
+      padding: 20px 18px;
+      margin-bottom: 14px;
+      box-shadow: 0 8px 24px rgba(150, 180, 0, .35)
+    }
+
+    #lb li:first-child .rk {
+      width: 44px;
+      height: 44px;
+      font-size: 20px;
+      background: var(--on-ball);
+      color: var(--ball)
+    }
+
+    #lb li:first-child .nm {
+      font-size: 22px;
+      font-weight: 800
+    }
+
+    #lb li:first-child small {
+      color: var(--on-ball);
+      opacity: .75
+    }
+
+    #lb li:first-child .pt {
+      font-size: 36px;
+      line-height: 1.1
+    }
+
+    #lb .nm {
+      flex: 1;
+      font-size: 17px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column
+    }
+
+    #lb small {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 400
+    }
+
+    #lb .pt {
+      font-size: 24px;
+      font-weight: 800;
+      text-align: right;
+      display: flex;
+      flex-direction: column
+    }
+
+    .stp {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: none
+    }
+
+    .stp input {
+      width: 60px
+    }
+
+    .stbtn {
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      font-size: 26px;
+      font-weight: 800;
+      line-height: 1;
+      border-radius: 12px;
+      flex: none
+    }
+
+    .stbtn[data-d="-1"] {
+      background: var(--bg);
+      color: var(--ink);
+      border: 1.5px solid var(--line)
+    }
+
+    .stbtn:disabled {
+      opacity: .35
+    }
+
+    .nomatch {
+      text-align: center;
+      color: var(--muted);
+      font-size: 15px;
+      padding: 24px 8px;
+      border: 2px dashed var(--line);
+      border-radius: 18px
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <header>
+      <h1 id="title">Jucători</h1>
+      <p id="sub">Adaugă și șterge jucătorii</p>
+    </header>
+    <main>
+      <section class="page active" id="jucatori">
+        <div class="card">
+          <h2>Jucători <span id="count">0</span></h2>
+          <form class="addrow" id="addform" autocomplete="off">
+            <input id="pname" type="text" placeholder="Numele jucătorului" aria-label="Numele jucătorului"
+              maxlength="30">
+            <button type="submit">Adaugă</button>
+          </form>
+          <ul id="plist"></ul>
+          <p class="hint" id="hint"></p>
+        </div>
+      </section>
+      <section class="page" id="board">
+        <div class="card">
+          <button type="button" id="gen">Formează echipele</button>
+          <p class="hint" id="gmsg"></p>
+          <button type="button" id="newgame" class="reset">Joc nou, păstrez jucătorii</button>
+        </div>
+        <div id="matches"></div>
+      </section>
+      <section class="page" id="leaderboard">
+        <ol id="lb"></ol>
+        <div class="empty" id="lbEmpty">
+          <svg viewBox="0 0 96 60" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"
+            aria-hidden="true">
+            <rect x="34" y="14" width="28" height="42" rx="3" />
+            <rect x="6" y="30" width="28" height="26" rx="3" />
+            <rect x="62" y="38" width="28" height="18" rx="3" />
+          </svg>
+          <h2>Leaderboard gol</h2>
+          <p>Clasamentul apare după primul meci terminat, adică 24 de puncte.</p>
+        </div>
+      </section>
+      <section class="page rules" id="rules">
+        <div class="card">
+          <h2>Regulile jocului</h2>
+          <ol>
+            <li>Se joacă în echipe de 2 jucători, câte 4 jucători pe meci. Ai nevoie de cel puțin 4 jucători.</li>
+            <li>Cu 16 jucători ies 8 echipe și 4 meciuri care se joacă în același timp, câte unul pe teren.</li>
+            <li>Dacă numărul de jucători nu e multiplu de 4 (de exemplu 10), în fiecare rundă joacă cel mai mare
+              multiplu de 4 (8), iar ceilalți stau pe bancă. Pe bancă stau cei care au stat cel mai puțin până atunci,
+              iar între ei aplicația alege la întâmplare, ca să nu rămână cineva mereu pe dinafară.</li>
+            <li>Un meci se joacă până la 24 de puncte: scorul echipei 1 plus scorul echipei 2 face 24 (de exemplu 14 la
+              10).</li>
+            <li>Când scorurile însumează 24, meciul se termină singur și scorurile se blochează. Dacă scrii scorul unei
+              echipe (de exemplu 14), aplicația completează singură scorul celeilalte (10) și încheie meciul.</li>
+            <li>Punctele echipei se adaugă fiecărui jucător din echipă. La 14 la 10, ambii jucători din echipa 1 primesc
+              14 puncte, iar ambii din echipa 2 primesc 10.</li>
+            <li>În fiecare rundă, coechipierii sunt alții decât în rundele anterioare, deci o pereche de jucători nu se
+              repetă. Când toate perechile posibile au fost jucate, începe un nou ciclu: perechile pot reveni, iar
+              punctele rămân în clasament.</li>
+            <li>Clasamentul ordonează jucătorii după punctele totale. Liderul e evidențiat cu un chenar mai mare, în
+              culoarea mingii.</li>
+            <li>Media pe meci arată câte puncte face în medie un jucător într-un meci (puncte totale împărțite la
+              numărul de meciuri jucate). Într-un meci se împart 24 de puncte, deci 12 înseamnă un meci echilibrat:
+              peste 12 jucătorul câștigă de regulă, sub 12 pierde mai des. Media ajută la compararea jucătorilor care au
+              jucat un număr diferit de meciuri, de exemplu cei care au stat pe bancă. Lângă ea vezi și de câte ori a
+              stat jucătorul pe bancă.</li>
+          </ol>
+        </div>
+        <div class="card">
+          <h2>Cum folosești aplicația</h2>
+          <ol>
+            <li>În pagina Jucători (prima din navigare, în stânga), scrie numele unui jucător și apasă „Adaugă”. Repetă
+              pentru toți jucătorii. Cu × ștergi un jucător.</li>
+            <li>Mergi pe Meci live și apasă „Formează echipele”. Aplicația alege echipele la întâmplare și face un
+              chenar pentru fiecare meci. Dacă numărul de jucători nu e multiplu de 4, deasupra meciurilor vezi cine stă
+              pe bancă.</li>
+            <li>Dacă nu ți-au plăcut echipele și nu ai scris încă niciun scor, apasă „Amestecă din nou”.</li>
+            <li>În fiecare chenar folosește butoanele + și − sau scrie direct scorul unei echipe. Dacă scrii scorul unei
+              echipe (de exemplu 14), aplicația completează scorul celeilalte (10) și meciul se termină. Nu poți depăși
+              24 împreună.</li>
+            <li>Când un meci ajunge la 24 de puncte, apare „terminat”. Dacă ai greșit, apasă „Șterge scorul” și scrie-l
+              din nou.</li>
+            <li>După ce toate meciurile sunt terminate, apasă „Runda următoare”. Echipele noi nu repetă perechile din
+              rundele trecute.</li>
+            <li>Deschide Leaderboard ca să vezi punctele, meciurile, victoriile, media pe meci și de câte ori a stat
+              fiecare jucător pe bancă.</li>
+            <li>Pentru un joc nou, apasă de două ori „Joc nou, păstrez jucătorii”. Scorurile și clasamentul se șterg,
+              iar jucătorii rămân.</li>
+          </ol>
+        </div>
+      </section>
+    </main>
+    <nav aria-label="Navigare">
+      <a href="#jucatori" data-page="jucatori">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+          aria-hidden="true">
+          <circle cx="9" cy="8" r="3.5" />
+          <path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6" />
+          <path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.4c2 .7 3.5 2.6 3.5 5.6" />
+        </svg>
+        Jucători
+      </a>
+      <a href="#board" data-page="board">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <rect x="3" y="5" width="18" height="14" rx="2" />
+          <path d="M12 5v14M3 12h18" />
+        </svg>
+        Meci live
+      </a>
+      <a href="#leaderboard" data-page="leaderboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"
+          aria-hidden="true">
+          <rect x="9" y="4" width="6" height="16" rx="1" />
+          <rect x="3" y="11" width="6" height="9" rx="1" />
+          <rect x="15" y="14" width="6" height="6" rx="1" />
+        </svg>
+        Leaderboard
+      </a>
+      <a href="#rules" data-page="rules">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+          aria-hidden="true">
+          <path d="M9 6h11M9 12h11M9 18h11" />
+          <path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="3" />
+        </svg>
+        Reguli
+      </a>
+    </nav>
+  </div>
+  <script>
+    (function () {
+      var pages = { jucatori: ["Jucători", "Adaugă și șterge jucătorii"], board: ["Meci live", "Echipe și scoruri"], leaderboard: ["Leaderboard", "Clasamentul jucătorilor"], rules: ["Reguli", "Regulile jocului și cum folosești aplicația"] };
+      function show() {
+        var h = (location.hash || "").replace("#", "");
+        if (!pages[h]) h = "jucatori";
+        document.querySelectorAll(".page").forEach(function (p) { p.classList.toggle("active", p.id === h) });
+        document.querySelectorAll("nav a").forEach(function (a) {
+          var on = a.getAttribute("data-page") === h;
+          a.classList.toggle("active", on);
+          if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+        });
+        document.getElementById("title").textContent = pages[h][0];
+        document.getElementById("sub").textContent = pages[h][1];
+      }
+      var K = "padelscore.v1", st = { players: [], matches: [] };
+      try { var raw = localStorage.getItem(K); if (raw) { var o = JSON.parse(raw); if (o && o.players && o.matches) st = o; } } catch (e) { }
+      function save() { try { localStorage.setItem(K, JSON.stringify(st)); } catch (e) { } }
+      function key(a, b) { return a < b ? a + "|" + b : b + "|" + a }
+      st.history = st.history || [];
+      if (!st.pairs) { st.pairs = []; st.history.concat(st.matches).forEach(function (m) { st.pairs.push(key(m.a[0], m.a[1]), key(m.b[0], m.b[1])); }); }
+      st.round = st.round || (st.matches.length ? 1 : 0);
+      st.sits = st.sits || {}; st.bench = st.bench || [];
+      function $(id) { return document.getElementById(id) }
+      function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] }) }
+      function num(v) { var n = parseInt(v, 10); return isNaN(n) ? 0 : n }
+      function pairMap(a) { var o = {}; (a || []).forEach(function (k) { o[k] = 1 }); return o }
+      function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t } return a }
+      function pairUp(players, used) {
+        var res = [], steps = 0;
+        function go(rest) {
+          if (!rest.length) return true;
+          if (++steps > 300000) return false;
+          var a = rest[0];
+          for (var i = 1; i < rest.length; i++) {
+            var b = rest[i];
+            if (used[key(a, b)]) continue;
+            res.push([a, b]);
+            if (go(rest.slice(1, i).concat(rest.slice(i + 1)))) return true;
+            res.pop();
+          }
+          return false;
+        }
+        return go(shuffle(players.slice())) ? res : null;
+      }
+      function updateGen() {
+        var n = st.players.length, ok = n >= 4, has = st.matches.length > 0, all = has && st.matches.every(isDone);
+        var started = st.matches.some(function (m) { return num(m.sa) + num(m.sb) > 0 });
+        var b = $("gen");
+        b.textContent = !has ? "Formează echipele" : all ? "Runda următoare" : "Amestecă din nou";
+        b.disabled = !ok || (has && !all && started);
+        $("gmsg").textContent = (has && !all && started) ? "Termină toate meciurile (24 de puncte) ca să poți forma runda următoare." : (!ok ? "Adaugă cel puțin 4 jucători în pagina Jucători." : "");
+      }
+      function isDone(m) { return num(m.sa) + num(m.sb) === 24 }
+      function totals() {
+        var t = {}, all = (st.history || []).concat(st.matches);
+        all.forEach(function (m) {
+          if (!isDone(m)) return;
+          [[m.a, num(m.sa), num(m.sb)], [m.b, num(m.sb), num(m.sa)]].forEach(function (x) {
+            x[0].forEach(function (p) {
+              var r = t[p] || (t[p] = { name: p, pts: 0, games: 0, wins: 0 });
+              r.pts += x[1]; r.games++; if (x[1] > x[2]) r.wins++;
+            });
+          });
+        });
+        return Object.keys(t).map(function (k) { return t[k] }).sort(function (a, b) { return b.pts - a.pts || a.name.localeCompare(b.name) });
+      }
+      function renderLb() {
+        updateGen();
+        var t = totals();
+        $("lbEmpty").style.display = t.length ? "none" : "flex";
+        $("lb").innerHTML = t.map(function (r, i) {
+          var sit = (st.sits || {})[r.name] || 0, avg = (r.pts / r.games).toFixed(1).replace(".", ",");
+          return '<li><span class="rk">' + (i + 1) + '</span><span class="nm">' + esc(r.name) + '<small>' + r.games + ' meciuri, ' + r.wins + ' victorii, media ' + avg + (sit ? ', bancă ' + sit : '') + '</small></span><span class="pt">' + r.pts + '<small>puncte</small></span></li>';
+        }).join("");
+      }
+      function renderPlayers() {
+        var n = st.players.length, ok = n >= 4, k = n - n % 4, bn = n - k;
+        $("count").textContent = n;
+        $("plist").innerHTML = st.players.map(function (p, i) { return '<li><span>' + esc(p) + '</span><button type="button" data-rm="' + i + '" aria-label="Șterge ' + esc(p) + '">×</button></li>' }).join("");
+        updateGen();
+        $("hint").textContent = n === 0 ? "Adaugă numele jucătorilor." : !ok ? "Ai nevoie de cel puțin 4 jucători." : bn === 0 ? (n / 2) + " echipe de câte 2 jucători, " + (n / 4) + " meciuri în același timp." : "Joacă " + k + " dintre cei " + n + " (" + (k / 2) + " echipe, " + (k / 4) + " meciuri). " + (bn === 1 ? "1 jucător stă" : bn + " jucători stau") + " pe bancă, pe rând.";
+      }
+      function stp(m, i, k, lbl) {
+        var d = isDone(m), at = 'data-m="' + i + '" data-k="' + k + '"';
+        return '<div class="stp"><button type="button" class="stbtn" ' + at + ' data-d="-1" aria-label="Scade 1, ' + lbl + '"' + (d ? ' disabled' : '') + '>−</button>' +
+          '<input type="number" inputmode="numeric" min="0" placeholder="0" data-m="' + i + '" data-s="' + k + '"' + (d ? ' disabled' : '') + ' value="' + esc(m[k]) + '" aria-label="Scor ' + lbl + '">' +
+          '<button type="button" class="stbtn" ' + at + ' data-d="1" aria-label="Adaugă 1, ' + lbl + '"' + (d ? ' disabled' : '') + '>+</button></div>';
+      }
+      function renderMatches() {
+        var box = $("matches");
+        if (!st.matches.length) { box.innerHTML = '<div class="nomatch">Meciurile apar aici după ce formezi echipele.</div>'; return; }
+        box.innerHTML = '<h2 class="rnd">Runda ' + (st.round || 1) + '</h2>' + (st.bench && st.bench.length ? '<p class="bench">Pe bancă: <b>' + esc(st.bench.join(", ")) + '</b></p>' : '') + st.matches.map(function (m, i) {
+          return '<article class="match' + (isDone(m) ? ' done' : '') + '"><h3>Teren ' + (i + 1) + (isDone(m) ? ' <b>terminat</b>' : '') + '</h3>' +
+            '<div class="side"><span class="names">' + esc(m.a.join(" și ")) + '</span>' + stp(m, i, "sa", "echipa 1, teren " + (i + 1)) + '</div>' +
+            '<div class="vs">contra</div>' +
+            '<div class="side"><span class="names">' + esc(m.b.join(" și ")) + '</span>' + stp(m, i, "sb", "echipa 2, teren " + (i + 1)) + '</div>' + (isDone(m) ? '<button type="button" class="reset" data-reset="' + i + '">Șterge scorul</button>' : '') + '</article>';
+        }).join("");
+      }
+      $("addform").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var v = $("pname").value.trim();
+        if (!v) return;
+        st.players.push(v); save(); $("pname").value = ""; renderPlayers(); $("pname").focus();
+      });
+      $("plist").addEventListener("click", function (e) {
+        var b = e.target.closest("[data-rm]");
+        if (!b) return;
+        st.players.splice(+b.getAttribute("data-rm"), 1); save(); renderPlayers();
+      });
+      $("gen").addEventListener("click", function () {
+        var n = st.players.length;
+        if (n < 4) return;
+        var has = st.matches.length > 0, all = has && st.matches.every(isDone);
+        var started = st.matches.some(function (m) { return num(m.sa) + num(m.sb) > 0 });
+        if (has && !all && started) return;
+        var re = has && !all, used = pairMap(st.pairs);
+        if (re) st.matches.forEach(function (m) { delete used[key(m.a[0], m.a[1])]; delete used[key(m.b[0], m.b[1])]; });
+        st.sits = st.sits || {};
+        if (re) (st.bench || []).forEach(function (p) { st.sits[p] = Math.max(0, (st.sits[p] || 0) - 1) });
+        var bn = shuffle(st.players.slice()).sort(function (a, b) { return (st.sits[a] || 0) - (st.sits[b] || 0) }).slice(0, n % 4);
+        var play = st.players.slice();
+        bn.forEach(function (p) { play.splice(play.indexOf(p), 1); st.sits[p] = (st.sits[p] || 0) + 1 });
+        st.bench = bn;
+        var teams = pairUp(play, used), rep = false;
+        if (!teams) { used = {}; teams = pairUp(play, used); rep = true; }
+        if (all) { st.history = (st.history || []).concat(st.matches); st.round = (st.round || 0) + 1; }
+        else if (!re) { st.round = (st.round || 0) + 1; }
+        teams.forEach(function (t) { used[key(t[0], t[1])] = 1 });
+        st.pairs = Object.keys(used);
+        shuffle(teams);
+        st.matches = [];
+        for (var i = 0; i < teams.length; i += 2) { st.matches.push({ a: teams[i], b: teams[i + 1], sa: "", sb: "" }); }
+        save(); renderMatches(); renderLb();
+        if (rep) $("gmsg").textContent = "Toate perechile noi au fost jucate. Începe un nou ciclu: echipele nu se repetă din nou, iar punctele rămân în Leaderboard.";
+      });
+      var cmT;
+      function commit(mi, k, val) {
+        var mm = st.matches[mi];
+        if (!mm || isDone(mm) || val === "") return;
+        var v = Math.min(Math.max(0, num(val)), 24), o = k === "sa" ? "sb" : "sa";
+        mm[k] = String(v); mm[o] = String(24 - v);
+        save(); renderMatches(); renderLb();
+      }
+      $("matches").addEventListener("input", function (e) {
+        var t = e.target, m = t.getAttribute("data-m"), k = t.getAttribute("data-s");
+        if (m === null || k === null) return;
+        clearTimeout(cmT);
+        if (t.value === "") return;
+        if (num(t.value) > 24) t.value = 24;
+        cmT = setTimeout(function () { commit(+m, k, t.value); }, 1200);
+      });
+      $("matches").addEventListener("change", function (e) {
+        var t = e.target, m = t.getAttribute("data-m"), k = t.getAttribute("data-s");
+        if (m === null || k === null) return;
+        clearTimeout(cmT); commit(+m, k, t.value);
+      });
+      $("matches").addEventListener("click", function (e) {
+        var s = e.target.closest("[data-d]");
+        if (s && !s.disabled) {
+          var mi = +s.getAttribute("data-m"), k = s.getAttribute("data-k"), o = k === "sa" ? "sb" : "sa", d = +s.getAttribute("data-d"), m2 = st.matches[mi];
+          m2[k] = String(Math.min(Math.max(0, num(m2[k]) + d), 24 - num(m2[o])));
+          save(); renderMatches(); renderLb();
+          var f = $("matches").querySelector('[data-m="' + mi + '"][data-k="' + k + '"][data-d="' + d + '"]');
+          if (f && !f.disabled) f.focus();
+          return;
+        }
+        var b = e.target.closest("[data-reset]");
+        if (!b) return;
+        var mm = st.matches[+b.getAttribute("data-reset")];
+        mm.sa = ""; mm.sb = ""; save(); renderMatches(); renderLb();
+      });
+      var ngT;
+      $("newgame").addEventListener("click", function () {
+        var b = this, label = "Joc nou, păstrez jucătorii";
+        if (!b.getAttribute("data-arm")) {
+          b.setAttribute("data-arm", "1"); b.textContent = "Sigur? Se șterg scorurile. Apasă din nou";
+          ngT = setTimeout(function () { b.removeAttribute("data-arm"); b.textContent = label; }, 4000);
+          return;
+        }
+        clearTimeout(ngT); b.removeAttribute("data-arm"); b.textContent = label;
+        st.matches = []; st.history = []; st.pairs = []; st.round = 0; st.sits = {}; st.bench = []; save(); renderMatches(); renderLb();
+      });
+      renderPlayers(); renderMatches(); renderLb();
+      window.addEventListener("hashchange", show);
+      show();
+    })();
+  </script>
+</body>
+
+</html>
